@@ -4,32 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Party Bingo</title>
-<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
+<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. The whole card fits one phone screen. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#f2f6f3;--ink:#12302a;--cell:#fff;--line:#c4d6cb;--mark:#c8213f;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#4d6a60;--win:#12302a;--win-ink:#fff;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2a21;--ink:#eef5f0;--cell:#17382d;--line:#2c5546;--mark:#e04a67;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#9bbcae;--win:#eef5f0;--win-ink:#0f2a21;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f2a21;--ink:#eef5f0;--cell:#17382d;--line:#2c5546;--mark:#e04a67;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#9bbcae;--win:#eef5f0;--win-ink:#0f2a21;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 14px 32px;text-align:center}
-main{max-width:520px;margin:0 auto}
-h1{font-size:2rem;font-weight:600;margin:4px 0 6px;letter-spacing:.01em}
-p.sub{margin:0 auto 14px;color:var(--soft);font-size:1rem;max-width:34ch}
-#banner{min-height:3.2rem;margin:0 0 10px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-weight:600;font-size:1.15rem;color:var(--soft)}
-#banner.win{background:var(--mark);color:var(--mark-ink);padding:10px 14px}
-#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:4px;border:2px solid var(--line);border-radius:10px;background:var(--cell);color:var(--ink);font:500 clamp(10px,2.9vw,14px)/1.2 "Fredoka",system-ui,sans-serif;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:background .12s}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;padding:8px 8px 10px;text-align:center;height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+main{max-width:520px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+h1{flex:none;font-size:1.4rem;font-weight:600;margin:0 0 2px;letter-spacing:.01em}
+p.sub{flex:none;margin:0 0 6px;color:var(--soft);font-size:.8rem}
+#intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:10vh}
+#intro p{color:var(--soft);max-width:28ch;margin:0 auto 20px;font-size:1rem}
+#start{padding:13px 40px;border:0;border-radius:999px;background:var(--mark);color:var(--mark-ink);font:600 1.3rem "Fredoka",system-ui,sans-serif;cursor:pointer}
+#game{flex:1;min-height:0;display:flex;flex-direction:column}
+#banner{flex:none;min-height:2.2rem;margin:0 0 6px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:600;font-size:.95rem;color:var(--soft)}
+#banner.win{background:var(--mark);color:var(--mark-ink);padding:6px 12px}
+#wrap{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
+#grid{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:4px}
+.cell{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px;border:1.5px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);font:500 clamp(8px,calc(min(100cqw,100cqh) / 36),14px)/1.15 "Fredoka",system-ui,sans-serif;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:background .12s}
 .cell.on{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
 .cell.free{background:var(--free);border-color:var(--free);color:var(--free-ink);font-weight:600;cursor:default}
-.cell.line{outline:3px solid var(--win);outline-offset:1px}
+.cell.line{outline:2px solid var(--win);outline-offset:1px}
 .cell:focus-visible,#start:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#start{margin-top:8px;padding:16px 44px;border:0;border-radius:999px;background:var(--mark);color:var(--mark-ink);font:600 1.4rem "Fredoka",system-ui,sans-serif;cursor:pointer}
-#intro{padding:28px 8px}
-#intro p{color:var(--soft);max-width:30ch;margin:0 auto 22px}
+#count{flex:none;margin-top:6px;color:var(--soft);font-size:.85rem}
 [hidden]{display:none!important}
-#count{margin-top:12px;color:var(--soft);font-size:.95rem}
 </style>
 </head>
 <body>
@@ -42,7 +44,7 @@ p.sub{margin:0 auto 14px;color:var(--soft);font-size:1rem;max-width:34ch}
   <section id="game" hidden>
     <p class="sub">Tap a square when it’s true for someone here. Five in a row wins.</p>
     <div id="banner" role="status" aria-live="polite">Find your first one!</div>
-    <div id="grid"></div>
+    <div id="wrap"><div id="grid"></div></div>
     <div id="count"></div>
   </section>
 </main>
@@ -65,7 +67,7 @@ function render(){
   card.forEach(function(text,i){
     var b=document.createElement("button");b.type="button";
     b.className="cell"+(marked[i]?" on":"")+(text==="FREE"?" free":"")+(inLine[i]?" line":"");
-    b.textContent=text==="FREE"?"FREE":text;
+    b.textContent=text;
     b.setAttribute("aria-pressed",marked[i]?"true":"false");
     if(text!=="FREE"){b.onclick=function(){marked[i]=!marked[i];save();render()}}
     grid.appendChild(b);

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Party Bingo</title>
+<meta name="claude:search" content="A party bingo game. Every guest who opens the link gets their own shuffled 5x5 card of things to spot or ask about, taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f2f6f3;--ink:#12302a;--cell:#fff;--line:#c4d6cb;--mark:#c8213f;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#4d6a60;--win:#12302a;--win-ink:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2a21;--ink:#eef5f0;--cell:#17382d;--line:#2c5546;--mark:#e04a67;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#9bbcae;--win:#eef5f0;--win-ink:#0f2a21;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f2a21;--ink:#eef5f0;--cell:#17382d;--line:#2c5546;--mark:#e04a67;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#9bbcae;--win:#eef5f0;--win-ink:#0f2a21;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 14px 32px;text-align:center}
+main{max-width:520px;margin:0 auto}
+h1{font-size:2rem;font-weight:600;margin:4px 0 6px;letter-spacing:.01em}
+p.sub{margin:0 auto 14px;color:var(--soft);font-size:1rem;max-width:34ch}
+#banner{min-height:3.2rem;margin:0 0 10px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-weight:600;font-size:1.15rem;color:var(--soft)}
+#banner.win{background:var(--mark);color:var(--mark-ink);padding:10px 14px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:4px;border:2px solid var(--line);border-radius:10px;background:var(--cell);color:var(--ink);font:500 clamp(10px,2.9vw,14px)/1.2 "Fredoka",system-ui,sans-serif;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:background .12s}
+.cell.on{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
+.cell.free{background:var(--free);border-color:var(--free);color:var(--free-ink);font-weight:600;cursor:default}
+.cell.line{outline:3px solid var(--win);outline-offset:1px}
+.cell:focus-visible,#again:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#again{margin-top:18px;padding:11px 22px;border:2px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 1rem "Fredoka",system-ui,sans-serif;cursor:pointer}
+#count{margin-top:12px;color:var(--soft);font-size:.95rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Party Bingo</h1>
+  <p class="sub">Tap a square when it’s true for someone here. Five in a row wins.</p>
+  <div id="banner" role="status" aria-live="polite">Find your first one!</div>
+  <div id="grid"></div>
+  <div id="count"></div>
+  <button id="again" type="button">New card</button>
+</main>
+<script>
+var ITEMS=["Had a beer tonight","Wearing jeans","Had white socks on","Wearing glasses","Wearing red items","Painted nails","Have earrings","Arrived 30 mins late","Matching shoes with someone else","Left handed","Someone with a tattoo of an animal","At school/studying","Has a pet","Has met a celebrity","Wearing designer clothes","Wearing one color from head to toe","Not drinking tonight","Single status","Had more than 3 exes before","Plays an instrument","Oldest in a family","Been to more than 2 countries","Have a trip planned in 2027","Attend to our next 2027 friendmas"];
+var KEY="party-bingo-card-v1",card=[],marked=[],armed=false,armTimer=null;
+var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count"),again=document.getElementById("again");
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({card:card,marked:marked}))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.card)&&Array.isArray(s.marked)&&s.card.length===25&&s.marked.length===25){card=s.card;marked=s.marked;return true}}catch(e){}return false}
+function deal(){card=shuffle(ITEMS).slice(0,24);card.splice(12,0,"FREE");marked=new Array(25).fill(false);marked[12]=true;save()}
+function lines(){var L=[],r,c;for(r=0;r<5;r++){L.push([0,1,2,3,4].map(function(c){return r*5+c}))}
+for(c=0;c<5;c++){L.push([0,1,2,3,4].map(function(r){return r*5+c}))}
+L.push([0,6,12,18,24],[4,8,12,16,20]);return L}
+function render(){
+  var won=lines().filter(function(l){return l.every(function(i){return marked[i]})});
+  var inLine={};won.forEach(function(l){l.forEach(function(i){inLine[i]=1})});
+  grid.innerHTML="";
+  card.forEach(function(text,i){
+    var b=document.createElement("button");b.type="button";
+    b.className="cell"+(marked[i]?" on":"")+(text==="FREE"?" free":"")+(inLine[i]?" line":"");
+    b.textContent=text==="FREE"?"FREE":text;
+    b.setAttribute("aria-pressed",marked[i]?"true":"false");
+    if(text!=="FREE"){b.onclick=function(){marked[i]=!marked[i];save();render()}}
+    grid.appendChild(b);
+  });
+  var n=marked.filter(Boolean).length-1;
+  countEl.textContent=n+" of 24 found";
+  if(won.length){banner.className="win";banner.textContent="BINGO! Show the host your card."}
+  else{banner.className="";banner.textContent=n?"Keep going!":"Find your first one!"}
+}
+again.onclick=function(){
+  if(!armed){armed=true;again.textContent="Tap again to reshuffle";armTimer=setTimeout(function(){armed=false;again.textContent="New card"},3000);return}
+  clearTimeout(armTimer);armed=false;again.textContent="New card";deal();render();
+};
+if(!load()){deal()}
+render();
+</script>
+</body>
+</html>

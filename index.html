@@ -54,8 +54,8 @@ var KEY="party-bingo-card-v2",card=[],marked=[];
 var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count");
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({card:card,marked:marked}))}catch(e){}}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.card)&&Array.isArray(s.marked)&&s.card.length===25&&s.marked.length===25){card=s.card;marked=s.marked;return true}}catch(e){}return false}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify({card:card,marked:marked}))}catch(e){}}
+function load(){try{var s=JSON.parse(sessionStorage.getItem(KEY));if(s&&Array.isArray(s.card)&&Array.isArray(s.marked)&&s.card.length===25&&s.marked.length===25){card=s.card;marked=s.marked;return true}}catch(e){}return false}
 function deal(){card=shuffle(ITEMS).slice(0,24);card.splice(12,0,"FREE");marked=new Array(25).fill(false);marked[12]=true;save()}
 function lines(){var L=[],r,c;for(r=0;r<5;r++){L.push([0,1,2,3,4].map(function(c){return r*5+c}))}
 for(c=0;c<5;c++){L.push([0,1,2,3,4].map(function(r){return r*5+c}))}

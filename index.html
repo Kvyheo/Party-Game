@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Party Bingo</title>
-<meta name="claude:search" content="A party bingo game. Every guest who opens the link gets their own shuffled 5x5 card of things to spot or ask about, taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
+<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#f2f6f3;--ink:#12302a;--cell:#fff;--line:#c4d6cb;--mark:#c8213f;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#4d6a60;--win:#12302a;--win-ink:#fff;
@@ -24,24 +24,32 @@ p.sub{margin:0 auto 14px;color:var(--soft);font-size:1rem;max-width:34ch}
 .cell.on{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
 .cell.free{background:var(--free);border-color:var(--free);color:var(--free-ink);font-weight:600;cursor:default}
 .cell.line{outline:3px solid var(--win);outline-offset:1px}
-.cell:focus-visible,#again:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#again{margin-top:18px;padding:11px 22px;border:2px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 1rem "Fredoka",system-ui,sans-serif;cursor:pointer}
+.cell:focus-visible,#start:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#start{margin-top:8px;padding:16px 44px;border:0;border-radius:999px;background:var(--mark);color:var(--mark-ink);font:600 1.4rem "Fredoka",system-ui,sans-serif;cursor:pointer}
+#intro{padding:28px 8px}
+#intro p{color:var(--soft);max-width:30ch;margin:0 auto 22px}
+[hidden]{display:none!important}
 #count{margin-top:12px;color:var(--soft);font-size:.95rem}
 </style>
 </head>
 <body>
 <main>
   <h1>Party Bingo</h1>
-  <p class="sub">Tap a square when it’s true for someone here. Five in a row wins.</p>
-  <div id="banner" role="status" aria-live="polite">Find your first one!</div>
-  <div id="grid"></div>
-  <div id="count"></div>
-  <button id="again" type="button">New card</button>
+  <section id="intro">
+    <p>Ready? Once you press Start, you get one card and can’t change it.</p>
+    <button id="start" type="button">Start</button>
+  </section>
+  <section id="game" hidden>
+    <p class="sub">Tap a square when it’s true for someone here. Five in a row wins.</p>
+    <div id="banner" role="status" aria-live="polite">Find your first one!</div>
+    <div id="grid"></div>
+    <div id="count"></div>
+  </section>
 </main>
 <script>
-var ITEMS=["Had a beer tonight","Wearing jeans","Had white socks on","Wearing glasses","Wearing red items","Painted nails","Have earrings","Arrived 30 mins late","Matching shoes with someone else","Left handed","Someone with a tattoo of an animal","At school/studying","Has a pet","Has met a celebrity","Wearing designer clothes","Wearing one color from head to toe","Not drinking tonight","Single status","Had more than 3 exes before","Plays an instrument","Oldest in a family","Been to more than 2 countries","Have a trip planned in 2027","Attend to our next 2027 friendmas"];
-var KEY="party-bingo-card-v1",card=[],marked=[],armed=false,armTimer=null;
-var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count"),again=document.getElementById("again");
+var ITEMS=["Had a beer tonight","Wearing jeans","Had white socks on","Wearing glasses","Wearing red items","Painted nails","Have earrings","Arrived 30 mins late","Matching shoes with someone else","Left handed","Someone with a tattoo of an animal","At school/studying","Has a pet","Has met a celebrity","Wearing designer clothes","Wearing one color from head to toe","Not drinking tonight","Single status","Had more than 3 exes before","Plays an instrument","Oldest in a family","Been to more than 2 countries","Have a trip planned in 2027","Attend to our next 2027 friendmas","Have 3 more cups of boba this week","Last name is only 2 letters","Watched Doomsday","Attend to 2 or more parties this Xmas","Has a Christmas tree at home","Went to Vietnam 2026","Bought a new car this year","Went to the restroom ever since joined the party","Someone spills a drink"];
+var KEY="party-bingo-card-v2",card=[],marked=[];
+var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count");
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({card:card,marked:marked}))}catch(e){}}
@@ -67,12 +75,10 @@ function render(){
   if(won.length){banner.className="win";banner.textContent="BINGO! Show the host your card."}
   else{banner.className="";banner.textContent=n?"Keep going!":"Find your first one!"}
 }
-again.onclick=function(){
-  if(!armed){armed=true;again.textContent="Tap again to reshuffle";armTimer=setTimeout(function(){armed=false;again.textContent="New card"},3000);return}
-  clearTimeout(armTimer);armed=false;again.textContent="New card";deal();render();
-};
-if(!load()){deal()}
-render();
+var introEl=document.getElementById("intro"),gameEl=document.getElementById("game");
+function show(){introEl.hidden=true;gameEl.hidden=false;render()}
+document.getElementById("start").onclick=function(){deal();show()};
+if(load()){show()}
 </script>
 </body>
 </html>

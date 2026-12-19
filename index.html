@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Party Bingo</title>
-<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps a square and types who it was as they find them (each name can be used on at most 2 squares), and sees a bingo banner when they complete a row, column or diagonal. The whole card fits one phone screen. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
+<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps a square and types who it was as they find them (each name can be used on at most 2 squares), and sees a bingo banner with confetti when they complete a row, column or diagonal. The whole card fits one phone screen. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#f2f6f3;--ink:#12302a;--cell:#fff;--line:#c4d6cb;--mark:#c8213f;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#4d6a60;--win:#12302a;--win-ink:#fff;
@@ -41,6 +41,7 @@ p.sub{flex:none;margin:0 0 6px;color:var(--soft);font-size:.8rem}
 .drow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .dbtn{padding:10px 20px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 1rem "Fredoka",system-ui,sans-serif;cursor:pointer}
 .dbtn.pri{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -64,9 +65,10 @@ p.sub{flex:none;margin:0 0 6px;color:var(--soft);font-size:.8rem}
 <div id="derr" role="status"></div>
 <div class="drow"><button type="button" class="dbtn pri" id="dsave">Save</button><button type="button" class="dbtn" id="dclear">Clear</button><button type="button" class="dbtn" id="dcancel">Cancel</button></div>
 </div></div>
+<canvas id="conf" aria-hidden="true"></canvas>
 <script>
 var ITEMS=["Had a beer tonight","Wearing jeans","Had white socks on","Wearing glasses","Wearing red items","Painted nails","Have earrings","Arrived 30 mins late","Matching shoes with someone else","Left handed","Someone with a tattoo of an animal","At school/studying","Has a pet","Has met a celebrity","Wearing designer clothes","Wearing one color from head to toe","Not drinking tonight","Single status","Had more than 3 exes before","Plays an instrument","Oldest in a family","Been to more than 2 countries","Have a trip planned in 2027","Attend to our next 2027 friendmas","Have 3 more cups of boba this week","Last name is only 2 letters","Watched Doomsday","Attend to 2 or more parties this Xmas","Has a Christmas tree at home","Went to Vietnam 2026","Bought a new car this year","Went to the restroom ever since joined the party","Someone spills a drink"];
-var KEY="party-bingo-card-v3",card=[],marked=[],names=[],openIdx=-1;
+var KEY="party-bingo-card-v3",card=[],marked=[],names=[],openIdx=-1,wasWon=null;
 var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count");
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -91,6 +93,8 @@ function render(){
   });
   var n=marked.filter(Boolean).length-1;
   countEl.textContent=n+" of 24 found";
+  if(won.length&&wasWon===false)burst();
+  wasWon=won.length>0;
   if(won.length){banner.className="win";banner.textContent="BINGO! Show the host your card."}
   else{banner.className="";banner.textContent=n?"Keep going!":"Find your first one!"}
 }
@@ -107,6 +111,22 @@ function clearName(){names[openIdx]="";marked[openIdx]=false;save();closeDlg();r
 $("dsave").onclick=saveName;$("dclear").onclick=clearName;$("dcancel").onclick=closeDlg;
 $("dwho").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();saveName()}else if(e.key==="Escape"){closeDlg()}};
 $("dlg").onclick=function(e){if(e.target===$("dlg"))closeDlg()};
+var cv=$("conf"),cx=cv.getContext("2d"),parts=[],raf=0;
+function burst(){
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var dpr=window.devicePixelRatio||1,W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
+  var cols=["#c8213f","#e8b04a","#2e9e6b","#4aa3df","#f27ba0","#7b5cd6"];
+  for(var i=0;i<170;i++){parts.push({x:W*(.2+Math.random()*.6),y:H*.35,vx:(Math.random()-.5)*14*dpr,vy:(-Math.random()*14-4)*dpr,w:(6+Math.random()*6)*dpr,h:(8+Math.random()*8)*dpr,r:Math.random()*6.28,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:0})}
+  if(!raf)raf=requestAnimationFrame(tick)
+}
+function tick(){
+  var dpr=window.devicePixelRatio||1;
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(function(p){p.life++;p.vy+=.35*dpr;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore();
+    return p.y<cv.height+40&&p.life<260});
+  if(parts.length){raf=requestAnimationFrame(tick)}else{raf=0;cx.clearRect(0,0,cv.width,cv.height)}
+}
 var introEl=document.getElementById("intro"),gameEl=document.getElementById("game");
 function show(){introEl.hidden=true;gameEl.hidden=false;render()}
 document.getElementById("start").onclick=function(){deal();show()};

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Party Bingo</title>
-<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps squares as they find them, and sees a bingo banner when they complete a row, column or diagonal. The whole card fits one phone screen. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
+<meta name="claude:search" content="A party bingo game. Every guest who opens the link presses Start once to get their own shuffled 5x5 card of things to spot or ask about (it cannot be redealt), taps a square and types who it was as they find them (each name can be used on at most 2 squares), and sees a bingo banner when they complete a row, column or diagonal. The whole card fits one phone screen. Looks like a festive green and cranberry bingo card. Also called people bingo or mingle bingo.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#f2f6f3;--ink:#12302a;--cell:#fff;--line:#c4d6cb;--mark:#c8213f;--mark-ink:#fff;--free:#e8b04a;--free-ink:#3a2a05;--soft:#4d6a60;--win:#12302a;--win-ink:#fff;
@@ -25,12 +25,22 @@ p.sub{flex:none;margin:0 0 6px;color:var(--soft);font-size:.8rem}
 #banner.win{background:var(--mark);color:var(--mark-ink);padding:6px 12px}
 #wrap{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}
 #grid{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:4px}
-.cell{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px;border:1.5px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);font:500 clamp(8px,calc(min(100cqw,100cqh) / 36),14px)/1.15 "Fredoka",system-ui,sans-serif;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:background .12s}
+.cell{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;border:1.5px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);font:500 clamp(8px,calc(min(100cqw,100cqh) / 36),14px)/1.15 "Fredoka",system-ui,sans-serif;overflow-wrap:anywhere;hyphens:auto;cursor:pointer;transition:background .12s}
 .cell.on{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
 .cell.free{background:var(--free);border-color:var(--free);color:var(--free-ink);font-weight:600;cursor:default}
 .cell.line{outline:2px solid var(--win);outline-offset:1px}
 .cell:focus-visible,#start:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #count{flex:none;margin-top:6px;color:var(--soft);font-size:.85rem}
+.itx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.82em;opacity:.9}
+.nmx{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#dlg{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(12vh + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55)}
+.sheet{width:100%;max-width:380px;background:var(--cell);color:var(--ink);border-radius:16px;padding:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#dq{font-weight:600;font-size:1.05rem;margin-bottom:10px;overflow-wrap:anywhere}
+#dwho{width:100%;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px "Fredoka",system-ui,sans-serif}
+#derr{color:var(--mark);min-height:1.3em;margin:6px 0;font-size:.9rem;font-weight:600}
+.drow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dbtn{padding:10px 20px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 1rem "Fredoka",system-ui,sans-serif;cursor:pointer}
+.dbtn.pri{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -38,25 +48,31 @@ p.sub{flex:none;margin:0 0 6px;color:var(--soft);font-size:.8rem}
 <main>
   <h1>Party Bingo</h1>
   <section id="intro">
-    <p>Ready? Once you press Start, you get one card and can’t change it.</p>
+    <p>Ready? Once you press Start, you get one card and can’t change it. Each name can count for 2 squares at most.</p>
     <button id="start" type="button">Start</button>
   </section>
   <section id="game" hidden>
-    <p class="sub">Tap a square when it’s true for someone here. Five in a row wins.</p>
+    <p class="sub">Tap a square, type who it was. Max 2 per name. 5 in a row wins.</p>
     <div id="banner" role="status" aria-live="polite">Find your first one!</div>
     <div id="wrap"><div id="grid"></div></div>
     <div id="count"></div>
   </section>
 </main>
+<div id="dlg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dq">
+<div id="dq"></div>
+<input id="dwho" type="text" maxlength="24" placeholder="Who was it?" autocomplete="off" enterkeyhint="done" aria-label="Name of the person">
+<div id="derr" role="status"></div>
+<div class="drow"><button type="button" class="dbtn pri" id="dsave">Save</button><button type="button" class="dbtn" id="dclear">Clear</button><button type="button" class="dbtn" id="dcancel">Cancel</button></div>
+</div></div>
 <script>
 var ITEMS=["Had a beer tonight","Wearing jeans","Had white socks on","Wearing glasses","Wearing red items","Painted nails","Have earrings","Arrived 30 mins late","Matching shoes with someone else","Left handed","Someone with a tattoo of an animal","At school/studying","Has a pet","Has met a celebrity","Wearing designer clothes","Wearing one color from head to toe","Not drinking tonight","Single status","Had more than 3 exes before","Plays an instrument","Oldest in a family","Been to more than 2 countries","Have a trip planned in 2027","Attend to our next 2027 friendmas","Have 3 more cups of boba this week","Last name is only 2 letters","Watched Doomsday","Attend to 2 or more parties this Xmas","Has a Christmas tree at home","Went to Vietnam 2026","Bought a new car this year","Went to the restroom ever since joined the party","Someone spills a drink"];
-var KEY="party-bingo-card-v2",card=[],marked=[];
+var KEY="party-bingo-card-v3",card=[],marked=[],names=[],openIdx=-1;
 var grid=document.getElementById("grid"),banner=document.getElementById("banner"),countEl=document.getElementById("count");
 
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-function save(){try{sessionStorage.setItem(KEY,JSON.stringify({card:card,marked:marked}))}catch(e){}}
-function load(){try{var s=JSON.parse(sessionStorage.getItem(KEY));if(s&&Array.isArray(s.card)&&Array.isArray(s.marked)&&s.card.length===25&&s.marked.length===25){card=s.card;marked=s.marked;return true}}catch(e){}return false}
-function deal(){card=shuffle(ITEMS).slice(0,24);card.splice(12,0,"FREE");marked=new Array(25).fill(false);marked[12]=true;save()}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify({card:card,marked:marked,names:names}))}catch(e){}}
+function load(){try{var s=JSON.parse(sessionStorage.getItem(KEY));if(s&&Array.isArray(s.card)&&Array.isArray(s.marked)&&s.card.length===25&&s.marked.length===25){card=s.card;marked=s.marked;names=(Array.isArray(s.names)&&s.names.length===25)?s.names:new Array(25).fill("");return true}}catch(e){}return false}
+function deal(){card=shuffle(ITEMS).slice(0,24);card.splice(12,0,"FREE");marked=new Array(25).fill(false);marked[12]=true;names=new Array(25).fill("");save()}
 function lines(){var L=[],r,c;for(r=0;r<5;r++){L.push([0,1,2,3,4].map(function(c){return r*5+c}))}
 for(c=0;c<5;c++){L.push([0,1,2,3,4].map(function(r){return r*5+c}))}
 L.push([0,6,12,18,24],[4,8,12,16,20]);return L}
@@ -67,9 +83,10 @@ function render(){
   card.forEach(function(text,i){
     var b=document.createElement("button");b.type="button";
     b.className="cell"+(marked[i]?" on":"")+(text==="FREE"?" free":"")+(inLine[i]?" line":"");
-    b.textContent=text;
     b.setAttribute("aria-pressed",marked[i]?"true":"false");
-    if(text!=="FREE"){b.onclick=function(){marked[i]=!marked[i];save();render()}}
+    if(text==="FREE"||!names[i]){b.textContent=text}
+    else{var a=document.createElement("span");a.className="itx";a.textContent=text;var w=document.createElement("b");w.className="nmx";w.textContent=names[i];b.appendChild(a);b.appendChild(w);b.className+=" named"}
+    if(text!=="FREE"){b.onclick=function(){openDlg(i)}}
     grid.appendChild(b);
   });
   var n=marked.filter(Boolean).length-1;
@@ -77,6 +94,19 @@ function render(){
   if(won.length){banner.className="win";banner.textContent="BINGO! Show the host your card."}
   else{banner.className="";banner.textContent=n?"Keep going!":"Find your first one!"}
 }
+function $(id){return document.getElementById(id)}
+function key(s){return s.trim().toLowerCase().replace(/\s+/g," ")}
+function used(k,ex){var n=0;for(var i=0;i<25;i++){if(i!==ex&&names[i]&&key(names[i])===k)n++}return n}
+function openDlg(i){openIdx=i;$("dq").textContent=card[i];$("dwho").value=names[i]||"";$("derr").textContent="";$("dclear").hidden=!names[i];$("dlg").hidden=false;setTimeout(function(){$("dwho").focus()},30)}
+function closeDlg(){$("dlg").hidden=true;openIdx=-1}
+function saveName(){var v=$("dwho").value.trim().replace(/\s+/g," ");
+  if(!v){$("derr").textContent="Type a name first.";return}
+  if(used(key(v),openIdx)>=2){$("derr").textContent=v+" is already on 2 squares. Pick someone else.";return}
+  names[openIdx]=v;marked[openIdx]=true;save();closeDlg();render()}
+function clearName(){names[openIdx]="";marked[openIdx]=false;save();closeDlg();render()}
+$("dsave").onclick=saveName;$("dclear").onclick=clearName;$("dcancel").onclick=closeDlg;
+$("dwho").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();saveName()}else if(e.key==="Escape"){closeDlg()}};
+$("dlg").onclick=function(e){if(e.target===$("dlg"))closeDlg()};
 var introEl=document.getElementById("intro"),gameEl=document.getElementById("game");
 function show(){introEl.hidden=true;gameEl.hidden=false;render()}
 document.getElementById("start").onclick=function(){deal();show()};
